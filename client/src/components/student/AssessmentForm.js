@@ -544,37 +544,19 @@ const AssessmentForm = () => {
                                 color: 'white'
                             }}
                             onClick={() => {
-
-                                if (isFromBooking) {
-
-                                    navigate(
-                                        '/student/book',
-                                        {
-                                            state: {
-                                                assessmentCompleted:
-                                                    true
-                                            }
-                                        }
-                                    );
-
-                                } else {
-
-                                    navigate(
-                                        '/student/book'
-                                    );
-
-                                }
-
+                                navigate('/student/book', {
+                                    state: {
+                                        assessmentCompleted: true
+                                    }
+                                });
                             }}
                         >
-
                             <FaCalendarCheck className="me-2" />
-
                             {isFromBooking
                                 ? 'ดำเนินการจองคิวนัดหมายต่อ'
                                 : 'ไปที่หน้าจองคิวปรึกษา'}
-
                         </Button>
+
 
                         <Button
                             variant="outline-secondary"
