@@ -531,48 +531,48 @@ router.post("/", authMiddleware, async (req, res) => {
 });
 
 // ==========================================
-// 3. GET: ดูประวัติการจอง (สำหรับนักเรียน)
+// 3. GET: ดูประวัติการจอง (สำหรับนักเรียน - รวมคิวที่ถูกเชิญเข้ากลุ่ม)
 // ==========================================
 router.get("/my-appointments", authMiddleware, async (req, res) => {
   try {
     const student_user_id = req.user.id || req.user.user_id;
-    
-    // 💡 1. เพิ่มคำสั่ง (SELECT GROUP_CONCAT...) เพื่อดึงอีเมลเพื่อน
-    const sql = `
-            SELECT 
-                a.*, 
-                u.fullname AS psychologist_name,
-                s.date AS appointment_date,
-                s.start_time,
-                s.end_time,
-                (SELECT COUNT(*) FROM feedback f WHERE f.appointment_id = a.appointment_id) AS is_reviewed,
-                (
-                    SELECT GROUP_CONCAT(u2.email SEPARATOR ',') 
-                    FROM groupmembers gm 
-                    JOIN users u2 ON gm.user_id = u2.user_id 
-                    WHERE gm.appointment_id = a.appointment_id
-                ) AS group_emails
-            FROM appointments a
-            JOIN users u ON a.psychologist_user_id = u.user_id
-            JOIN schedules s ON a.schedule_id = s.schedule_id
-            WHERE a.student_user_id = ?
-            ORDER BY s.date DESC, s.start_time ASC
-        `;
-    const [rows] = await db.query(sql, [student_user_id]);
 
-    // 💡 2. แปลงข้อความอีเมลที่ติดกัน (เช่น a@mail.com,b@mail.com) ให้เป็น Array
+    const sql = `
+      SELECT DISTINCT
+        a.*, 
+        u.fullname AS psychologist_name,
+        s.date AS appointment_date,
+        s.start_time,
+        s.end_time,
+        (SELECT COUNT(*) FROM feedback f WHERE f.appointment_id = a.appointment_id) AS is_reviewed,
+        (
+          SELECT GROUP_CONCAT(u2.email SEPARATOR ',') 
+          FROM groupmembers gm2 
+          JOIN users u2 ON gm2.user_id = u2.user_id 
+          WHERE gm2.appointment_id = a.appointment_id
+        ) AS group_emails
+      FROM appointments a
+      JOIN users u ON a.psychologist_user_id = u.user_id
+      JOIN schedules s ON a.schedule_id = s.schedule_id
+      LEFT JOIN groupmembers gm ON a.appointment_id = gm.appointment_id
+      WHERE a.student_user_id = ? OR gm.user_id = ?
+      ORDER BY s.date DESC, s.start_time ASC
+    `;
+
+    const [rows] = await db.query(sql, [student_user_id, student_user_id]);
+
     const formattedRows = rows.map(row => ({
-        ...row,
-        group_members: row.group_emails ? row.group_emails.split(',') : []
+      ...row,
+      group_members: row.group_emails ? row.group_emails.split(',') : []
     }));
 
-    // ส่ง formattedRows กลับไปให้ Frontend แทน
     res.json(formattedRows);
   } catch (err) {
     console.error("Fetch Student History Error:", err);
     res.status(500).send("Server Error");
   }
 });
+
 
 // ==========================================
 // 4. GET: ดูรายการนัดหมายทั้งหมด (สำหรับนักจิตวิทยา)
