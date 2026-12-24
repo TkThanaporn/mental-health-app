@@ -84,8 +84,11 @@ const AppointmentBooking = () => {
                 // ใช้วันที่ตามเวลาท้องถิ่น
                 const todayStr = new Date().toLocaleDateString('en-CA');
 
-                const lastAssessmentDate = res.data?.createdAt
-                    ? new Date(res.data.createdAt).toLocaleDateString('en-CA')
+                // รองรับทั้ง created_at (จาก DB) และ createdAt (เผื่อ Backend แปลงชื่อมา)
+                const rawDate = res.data?.created_at || res.data?.createdAt;
+
+                const lastAssessmentDate = rawDate
+                    ? new Date(rawDate).toLocaleDateString('en-CA')
                     : null;
 
                 // ถ้ายังไม่มีผลประเมิน หรือผลประเมินไม่ใช่ของวันนี้
